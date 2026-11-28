@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant
 
 from .coordinator import XteinkCoordinator
 
-PLATFORMS: list[Platform] = [Platform.SENSOR]
+PLATFORMS: list[Platform] = [Platform.BUTTON, Platform.SENSOR]
 
 type XteinkConfigEntry = ConfigEntry[XteinkCoordinator]
 

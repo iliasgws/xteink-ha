@@ -10,6 +10,8 @@ Sensors:
 - `sensor.xteink_order_estimated_delivery` (timestamp)
 - `sensor.xteink_order_last_event`
 
+A **Refresh** button (`button.xteink_order_refresh`) polls immediately.
+
 The integration fires `xteink_tracker_order_changed` after a real change.
 
 ## Install
