@@ -54,5 +54,19 @@
         "name": "Refresh"
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "XTEINK Order Tracker options",
+        "description": "Set how often the integration checks the order.",
+        "data": {
+          "scan_interval": "Refresh interval (minutes)"
+        },
+        "data_description": {
+          "scan_interval": "Between 5 and 1440 minutes. The default is 30."
+        }
+      }
+    }
   }
 }

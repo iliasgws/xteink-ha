@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "xteink_tracker"
 CONF_ORDER: Final = "order"
 CONF_COOKIE: Final = "cookie"
+CONF_SCAN_INTERVAL: Final = "scan_interval"
 
-SCAN_INTERVAL: Final = timedelta(minutes=30)
+DEFAULT_SCAN_INTERVAL: Final = 30
+MIN_SCAN_INTERVAL: Final = 5
+MAX_SCAN_INTERVAL: Final = 1440
 EVENT_ORDER_CHANGED: Final = f"{DOMAIN}_order_changed"
 
 MANUFACTURER: Final = "XTEINK"

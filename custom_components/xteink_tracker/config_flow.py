@@ -6,7 +6,7 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     TextSelector,
@@ -22,7 +22,15 @@ from .api import (
     parse_cookie_input,
     parse_order_id,
 )
-from .const import CONF_COOKIE, CONF_ORDER, DOMAIN
+from .const import (
+    CONF_COOKIE,
+    CONF_ORDER,
+    CONF_SCAN_INTERVAL,
+    DEFAULT_SCAN_INTERVAL,
+    DOMAIN,
+    MAX_SCAN_INTERVAL,
+    MIN_SCAN_INTERVAL,
+)
 
 COOKIE_SELECTOR = TextSelector(
     TextSelectorConfig(type=TextSelectorType.PASSWORD, multiline=True)
@@ -106,4 +114,36 @@ class XteinkConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="reauth_confirm",
             data_schema=vol.Schema({vol.Required(CONF_COOKIE): COOKIE_SELECTOR}),
             errors=errors,
+        )
+
+
+    @staticmethod
+    def async_get_options_flow(config_entry) -> "XteinkOptionsFlow":
+        """Return the options flow."""
+        return XteinkOptionsFlow()
+
+
+class XteinkOptionsFlow(OptionsFlow):
+    """Configure the polling interval."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Set the refresh interval in minutes."""
+        if user_input is not None:
+            return self.async_create_entry(title="", data=user_input)
+
+        current = self.config_entry.options.get(
+            CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
+        )
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_SCAN_INTERVAL, default=current): vol.All(
+                        vol.Coerce(int),
+                        vol.Range(min=MIN_SCAN_INTERVAL, max=MAX_SCAN_INTERVAL),
+                    )
+                }
+            ),
         )

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -14,7 +15,13 @@ from homeassistant.helpers.update_coordinator import (
 )
 
 from .api import OrderSnapshot, XteinkAuthError, XteinkError, fetch_order
-from .const import CONF_COOKIE, DOMAIN, EVENT_ORDER_CHANGED, SCAN_INTERVAL
+from .const import (
+    CONF_COOKIE,
+    CONF_SCAN_INTERVAL,
+    DEFAULT_SCAN_INTERVAL,
+    DOMAIN,
+    EVENT_ORDER_CHANGED,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -33,11 +40,12 @@ class XteinkCoordinator(DataUpdateCoordinator[OrderSnapshot]):
     """Poll one XTEINK order."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        minutes = entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
         super().__init__(
             hass,
             _LOGGER,
             name=f"{DOMAIN} {entry.title}",
-            update_interval=SCAN_INTERVAL,
+            update_interval=timedelta(minutes=minutes),
         )
         self.entry = entry
         self.order_id: str = entry.data["order"]
