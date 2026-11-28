@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, Event, HassJob, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.trigger import TriggerActionType, TriggerInfo
 from homeassistant.helpers.typing import ConfigType
@@ -48,12 +48,28 @@ async def async_attach_trigger(
                 order_id = identifier[1]
                 break
 
+    job = HassJob(action, f"{DOMAIN} device trigger {trigger_info}")
+    trigger_type = config["type"]
+
     @callback
-    def forward(event: Any) -> None:
+    def forward(event: Event) -> None:
         if order_id and event.data.get("order_id") != order_id:
             return
-        if config["type"] not in (event.data.get("tags") or []):
+        if trigger_type not in (event.data.get("tags") or []):
             return
-        hass.async_run_hass_job(trigger_info["job"], {"trigger": event})
+        hass.loop.call_soon(
+            hass.async_run_hass_job,
+            job,
+            {
+                "trigger": {
+                    "platform": "device",
+                    "device_id": config["device_id"],
+                    "type": trigger_type,
+                    "event": event,
+                    "description": f"{trigger_type} for order {order_id or 'unknown'}",
+                }
+            },
+            event.context,
+        )
 
     return hass.bus.async_listen(EVENT_ORDER_CHANGED, forward)

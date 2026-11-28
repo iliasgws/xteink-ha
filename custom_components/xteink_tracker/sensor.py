@@ -31,6 +31,26 @@ class XteinkSensorDescription(SensorEntityDescription):
     value_fn: Callable[[OrderSnapshot], object]
 
 
+def _parse_datetime(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    return dt_util.parse_datetime(value)
+
+
+def _local(value: str | None) -> str | None:
+    """Convert a UTC timestamp to the Home Assistant time zone."""
+    parsed = _parse_datetime(value)
+    return dt_util.as_local(parsed).isoformat() if parsed else None
+
+
+def _countdown(order: OrderSnapshot) -> float | None:
+    """Return hours until the delivery estimate."""
+    when = _parse_datetime(order.estimated_delivery)
+    if not when:
+        return None
+    return round(max((when - dt_util.utcnow()).total_seconds(), 0) / 3600, 1)
+
+
 SENSORS: tuple[XteinkSensorDescription, ...] = (
     XteinkSensorDescription(
         key="status",
@@ -87,26 +107,6 @@ SENSORS: tuple[XteinkSensorDescription, ...] = (
         value_fn=_countdown,
     ),
 )
-
-
-def _parse_datetime(value: str | None) -> datetime | None:
-    if not value:
-        return None
-    return dt_util.parse_datetime(value)
-
-
-def _local(value: str | None) -> str | None:
-    """Convert a UTC timestamp to the Home Assistant time zone."""
-    parsed = _parse_datetime(value)
-    return dt_util.as_local(parsed).isoformat() if parsed else None
-
-
-def _countdown(order: OrderSnapshot) -> float | None:
-    """Return hours until the delivery estimate."""
-    when = _parse_datetime(order.estimated_delivery)
-    if not when:
-        return None
-    return round(max((when - dt_util.utcnow()).total_seconds(), 0) / 3600, 1)
 
 
 async def async_setup_entry(
