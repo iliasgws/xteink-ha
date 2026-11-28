@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from urllib.parse import urlparse
 from typing import Any
@@ -101,10 +102,32 @@ def parse_order_hash(value: str) -> str:
 
 
 def parse_cookie_input(value: str) -> dict[str, str]:
-    """Parse a Cookie header into a name/value map."""
+    """Parse a Cookie value, a header block, a cURL command, or a JSON list."""
     text = (value or "").strip()
+    if not text:
+        return {}
+
+    if text.startswith("["):
+        import json
+
+        items = json.loads(text)
+        return {
+            str(item["name"]): str(item["value"])
+            for item in items
+            if isinstance(item, dict) and item.get("name") and item.get("value")
+        }
+
+    for match in re.finditer(r"(?:-H|--header)\s+['\"]cookie:\s*([^'\"]+)", text, re.I):
+        text = match.group(1)
+        break
+    else:
+        header = re.search(r"(?im)^\s*cookie:\s*(.+)$", text)
+        if header:
+            text = header.group(1)
+
     if text.lower().startswith("cookie:"):
         text = text[7:]
+
     jar: dict[str, str] = {}
     for part in text.split(";"):
         name, separator, cookie = part.strip().partition("=")

@@ -3,19 +3,19 @@
     "step": {
       "user": {
         "title": "Connect XTEINK account",
-        "description": "Paste the order link and the Cookie header from a signed-in account.xteink.com request.",
+        "description": "Paste the order link and the request headers from the signed-in account page.",
         "data": {
           "order": "Order link",
           "cookie": "Cookie header"
         },
         "data_description": {
           "order": "For example https://account.xteink.com/orders/d725...",
-          "cookie": "Open account.xteink.com, press F12, open Network, reload, select the first account.xteink.com request, then copy the Cookie request header."
+          "cookie": "Right-click the account.xteink.com request, choose Copy, then Copy Request Headers, and paste the whole block. The integration reads the cookie line."
         }
       },
       "reauth_confirm": {
         "title": "Reconnect XTEINK",
-        "description": "The saved session expired. Paste a fresh Cookie header.",
+        "description": "The saved session expired. Copy the request headers from a fresh account.xteink.com request and paste the whole block.",
         "data": {
           "cookie": "Cookie header"
         }
@@ -33,11 +33,21 @@
   },
   "entity": {
     "sensor": {
-      "status": { "name": "Status" },
-      "carrier": { "name": "Carrier" },
-      "tracking_number": { "name": "Tracking number" },
-      "estimated_delivery": { "name": "Estimated delivery" },
-      "last_event": { "name": "Last event" }
+      "status": {
+        "name": "Status"
+      },
+      "carrier": {
+        "name": "Carrier"
+      },
+      "tracking_number": {
+        "name": "Tracking number"
+      },
+      "estimated_delivery": {
+        "name": "Estimated delivery"
+      },
+      "last_event": {
+        "name": "Last event"
+      }
     }
   }
 }

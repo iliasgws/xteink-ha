@@ -31,9 +31,9 @@ Copy `custom_components/xteink_tracker` to `/config/custom_components/` on the H
 1. Sign in at `https://account.xteink.com` in a desktop browser.
 2. Open the order page.
 3. Press `F12`, open **Network**, reload the page.
-4. Select the first `account.xteink.com` request.
-5. Copy the value of the **Cookie** request header.
-6. Paste it into the integration with the order link.
+4. Right-click the first `account.xteink.com` request.
+5. Choose **Copy** → **Copy Request Headers**.
+6. Paste the whole block into the integration with the order link. The integration reads the `cookie:` line.
 
 The integration exchanges the cookie for a short access token on each poll. It does not store the token.
 
