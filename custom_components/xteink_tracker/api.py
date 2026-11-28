@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.parse import urlparse
 from typing import Any
 
@@ -142,19 +142,33 @@ def cookie_header(jar: dict[str, str]) -> str:
 
 
 @dataclass(slots=True)
+class Parcel:
+    """One shipment with its own tracking number."""
+
+    carrier: str | None = None
+    number: str | None = None
+    url: str | None = None
+    status: str | None = None
+    event_status: str | None = None
+
+
+@dataclass(slots=True)
 class OrderSnapshot:
     """The status fields that this integration tracks."""
 
     name: str
     status: str
+    status_raw: str | None
     carrier: str | None
     tracking_number: str | None
     tracking_url: str | None
     estimated_delivery: str | None
     last_event: str | None
+    last_event_raw: str | None
     last_event_at: str | None
     shipped_at: str | None
-    events: list[dict[str, Any]]
+    parcels: list[Parcel] = field(default_factory=list)
+    events: list[dict[str, Any]] = field(default_factory=list)
 
     def as_dict(self) -> dict[str, Any]:
         """Return a plain dict for events and diagnostics."""
@@ -168,6 +182,7 @@ class OrderSnapshot:
             "last_event": self.last_event,
             "last_event_at": self.last_event_at,
             "shipped_at": self.shipped_at,
+            "parcels": len(self.parcels),
             "event_count": len(self.events),
         }
 
@@ -235,23 +250,39 @@ def _summarize(order: dict[str, Any]) -> OrderSnapshot:
     )
     first = tracking[0] if tracking else {}
     last = events[0] if events else {}
+    raw_status = order.get("customerFulfillmentStatus") or order.get("fulfillmentStatus")
+
+    parcels: list[Parcel] = []
+    for node in nodes:
+        for item in node.get("trackingInformation") or []:
+            parcels.append(
+                Parcel(
+                    carrier=item.get("company"),
+                    number=item.get("number"),
+                    url=item.get("url"),
+                    status=node.get("status"),
+                    event_status=node.get("latestShipmentStatus"),
+                )
+            )
 
     return OrderSnapshot(
         name=str(order.get("name") or "XTEINK order"),
-        status=status_label(
-            order.get("customerFulfillmentStatus") or order.get("fulfillmentStatus")
-        ),
+        status=status_label(raw_status),
+        status_raw=raw_status,
         carrier=first.get("company"),
         tracking_number=first.get("number"),
         tracking_url=first.get("url"),
         estimated_delivery=estimated,
         last_event=status_label(last.get("status")) if last else None,
+        last_event_raw=last.get("status"),
         last_event_at=last.get("happenedAt"),
         shipped_at=order.get("processedAt"),
+        parcels=parcels,
         events=[
             {
                 "id": str(event.get("id") or f"{event.get('status')}@{event.get('happenedAt')}"),
                 "status": status_label(event.get("status")),
+                "raw_status": event.get("status"),
                 "message": event.get("message"),
                 "at": event.get("happenedAt"),
                 "city": event.get("city"),
@@ -305,3 +336,15 @@ async def fetch_order(
     if not order:
         raise XteinkOrderError("The account did not return this order.")
     return _summarize(order), jar
+
+
+def is_delivered(order: OrderSnapshot) -> bool:
+    """Return true when the order is delivered."""
+    return order.status_raw == "FULFILLED" or order.last_event_raw == "DELIVERED"
+
+
+def is_out_for_delivery(order: OrderSnapshot) -> bool:
+    """Return true when a parcel is out for delivery."""
+    if order.last_event_raw == "OUT_FOR_DELIVERY":
+        return True
+    return any(parcel.event_status == "OUT_FOR_DELIVERY" for parcel in order.parcels)

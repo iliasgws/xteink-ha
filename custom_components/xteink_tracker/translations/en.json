@@ -56,11 +56,30 @@
       },
       "delivery_countdown": {
         "name": "Delivery countdown"
+      },
+      "parcel": {
+        "name": "Parcel {index}"
       }
     },
     "button": {
       "refresh": {
         "name": "Refresh"
+      }
+    },
+    "binary_sensor": {
+      "out_for_delivery": {
+        "name": "Out for delivery"
+      },
+      "delivered": {
+        "name": "Delivered"
+      },
+      "delayed": {
+        "name": "Delayed"
+      }
+    },
+    "calendar": {
+      "delivery": {
+        "name": "Delivery"
       }
     }
   },
@@ -75,6 +94,19 @@
         "data_description": {
           "scan_interval": "Between 1 and 1440 minutes. The default is 30."
         }
+      }
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "shipped": {
+        "name": "Shipped"
+      },
+      "out_for_delivery": {
+        "name": "Out for delivery"
+      },
+      "delivered": {
+        "name": "Delivered"
       }
     }
   }

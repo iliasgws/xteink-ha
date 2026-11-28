@@ -12,6 +12,19 @@ Sensors:
 - `sensor.xteink_order_last_event_time` (timestamp)
 - `sensor.xteink_order_tracking_events` (count, with every recorded event)
 - `sensor.xteink_order_delivery_countdown` (hours)
+- `sensor.xteink_order_parcel_1`, `parcel_2`, … (one per parcel)
+
+Binary sensors:
+
+- `binary_sensor.xteink_order_out_for_delivery`
+- `binary_sensor.xteink_order_delivered`
+- `binary_sensor.xteink_order_delayed`
+
+Other:
+
+- `calendar.xteink_order_delivery` shows the estimated delivery day.
+- Device triggers **Shipped**, **Out for delivery**, and **Delivered** appear in the automation editor.
+- **Download diagnostics** shows the stored status without the session cookie.
 
 A **Refresh** button (`button.xteink_order_refresh`) polls immediately.
 

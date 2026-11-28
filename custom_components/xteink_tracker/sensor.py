@@ -12,14 +12,14 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from . import XteinkConfigEntry
-from .api import OrderSnapshot
+from .api import OrderSnapshot, Parcel
 from .const import DOMAIN, MANUFACTURER
 from .coordinator import XteinkCoordinator
 
@@ -120,6 +120,25 @@ async def async_setup_entry(
         XteinkSensor(coordinator, description) for description in SENSORS
     )
 
+    known: dict[str, int] = {}
+
+    @callback
+    def add_parcels() -> None:
+        if not coordinator.data:
+            return
+        entities = []
+        for parcel in coordinator.data.parcels:
+            key = parcel.number or f"{parcel.carrier}-{len(known) + 1}"
+            if key in known:
+                continue
+            known[key] = len(known) + 1
+            entities.append(XteinkParcelSensor(coordinator, key, known[key], parcel))
+        if entities:
+            async_add_entities(entities)
+
+    add_parcels()
+    entry.async_on_unload(coordinator.async_add_listener(add_parcels))
+
 
 class XteinkSensor(CoordinatorEntity[XteinkCoordinator], SensorEntity):
     """A sensor that reads one field from the order snapshot."""
@@ -176,3 +195,62 @@ class XteinkSensor(CoordinatorEntity[XteinkCoordinator], SensorEntity):
                 "order": order.name,
             }
         return None
+
+
+class XteinkParcelSensor(CoordinatorEntity[XteinkCoordinator], SensorEntity):
+    """One shipment with its own tracking number."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "parcel"
+    _attr_icon = "mdi:package-variant"
+
+    def __init__(
+        self,
+        coordinator: XteinkCoordinator,
+        key: str,
+        index: int,
+        parcel: Parcel,
+    ) -> None:
+        super().__init__(coordinator)
+        self._key = key
+        self._attr_unique_id = f"{coordinator.order_id}_parcel_{key}"
+        self._attr_translation_placeholders = {"index": str(index)}
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, coordinator.order_id)},
+            manufacturer=MANUFACTURER,
+            name=coordinator.data.name if coordinator.data else "XTEINK order",
+            model="Order",
+            configuration_url="https://account.xteink.com",
+        )
+
+    @property
+    def _parcel(self) -> Parcel | None:
+        if not self.coordinator.data:
+            return None
+        for index, parcel in enumerate(self.coordinator.data.parcels, start=1):
+            key = parcel.number or f"{parcel.carrier}-{index}"
+            if key == self._key:
+                return parcel
+        return None
+
+    @property
+    def native_value(self) -> str | None:
+        """Return the tracking number, or the carrier when it is missing."""
+        parcel = self._parcel
+        if not parcel:
+            return None
+        return parcel.number or parcel.carrier
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object] | None:
+        """Return the carrier, link, and shipment state."""
+        parcel = self._parcel
+        if not parcel:
+            return None
+        return {
+            "carrier": parcel.carrier,
+            "tracking_number": parcel.number,
+            "tracking_url": parcel.url,
+            "shipment_status": parcel.status,
+            "carrier_status": parcel.event_status,
+        }

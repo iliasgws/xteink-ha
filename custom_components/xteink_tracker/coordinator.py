@@ -15,7 +15,13 @@ from homeassistant.helpers.update_coordinator import (
     UpdateFailed,
 )
 
-from .api import OrderSnapshot, XteinkAuthError, XteinkError, fetch_order
+from .api import (
+    OrderSnapshot,
+    XteinkAuthError,
+    XteinkError,
+    fetch_order,
+    is_delivered,
+)
 from .const import (
     CONF_COOKIE,
     CONF_SCAN_INTERVAL,
@@ -93,12 +99,29 @@ class XteinkCoordinator(DataUpdateCoordinator[OrderSnapshot]):
                 for field in CHANGE_FIELDS
                 if getattr(previous, field) != getattr(snapshot, field)
             }
+            if len(previous.parcels) != len(snapshot.parcels):
+                changes["parcel_count"] = [len(previous.parcels), len(snapshot.parcels)]
             if changes:
+                tags: list[str] = []
+                if not is_delivered(previous) and is_delivered(snapshot):
+                    tags.append("delivered")
+                if (
+                    previous.last_event_raw != snapshot.last_event_raw
+                    and snapshot.last_event_raw == "OUT_FOR_DELIVERY"
+                ):
+                    tags.append("out_for_delivery")
+                if (
+                    previous.status_raw != snapshot.status_raw
+                    and snapshot.status_raw == "FULFILLED"
+                ) or (not previous.parcels and snapshot.parcels):
+                    tags.append("shipped")
                 self.hass.bus.async_fire(
                     EVENT_ORDER_CHANGED,
                     {
                         "entry_id": self.entry.entry_id,
+                        "order_id": self.order_id,
                         "order": snapshot.name,
+                        "tags": tags,
                         "changes": changes,
                         "current": snapshot.as_dict(),
                         "previous": previous.as_dict(),
