@@ -12,7 +12,7 @@ Sensors:
 
 A **Refresh** button (`button.xteink_order_refresh`) polls immediately.
 
-Set the polling interval in **Settings → Devices & services → XTEINK Order Tracker → Configure**. The range is 5 to 1440 minutes, with a default of 30. An interval change reloads the entry automatically.
+Set the polling interval in **Settings → Devices & services → XTEINK Order Tracker → Configure**. The range is 1 to 1440 minutes, with a default of 30. An interval change reloads the entry automatically.
 
 The integration fires `xteink_tracker_order_changed` after a real change.
 

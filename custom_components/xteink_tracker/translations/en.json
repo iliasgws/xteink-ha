@@ -64,7 +64,7 @@
           "scan_interval": "Refresh interval (minutes)"
         },
         "data_description": {
-          "scan_interval": "Between 5 and 1440 minutes. The default is 30."
+          "scan_interval": "Between 1 and 1440 minutes. The default is 30."
         }
       }
     }
