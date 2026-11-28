@@ -8,6 +8,7 @@ from datetime import timedelta
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import (
     ConfigEntryAuthFailed,
     DataUpdateCoordinator,
@@ -24,6 +25,9 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+STORAGE_VERSION = 1
+MAX_EVENTS = 500
 
 CHANGE_FIELDS = (
     "status",
@@ -49,6 +53,15 @@ class XteinkCoordinator(DataUpdateCoordinator[OrderSnapshot]):
         )
         self.entry = entry
         self.order_id: str = entry.data["order"]
+        self._store: Store[dict] = Store(
+            hass, STORAGE_VERSION, f"{DOMAIN}.{self.order_id}"
+        )
+        self._events: list[dict] = []
+
+    async def async_load_history(self) -> None:
+        """Load the stored tracking events."""
+        data = await self._store.async_load()
+        self._events = list((data or {}).get("events", []))
 
     async def _async_update_data(self) -> OrderSnapshot:
         session = async_get_clientsession(self.hass)
@@ -60,6 +73,12 @@ class XteinkCoordinator(DataUpdateCoordinator[OrderSnapshot]):
             raise ConfigEntryAuthFailed(str(error)) from error
         except XteinkError as error:
             raise UpdateFailed(str(error)) from error
+
+        merged = self._merge_events(snapshot.events)
+        if len(merged) != len(self._events):
+            self._events = merged
+            await self._store.async_save({"events": merged})
+        snapshot.events = merged
 
         if jar != self.entry.data[CONF_COOKIE]:
             self.hass.config_entries.async_update_entry(
@@ -86,3 +105,14 @@ class XteinkCoordinator(DataUpdateCoordinator[OrderSnapshot]):
                     },
                 )
         return snapshot
+
+    def _merge_events(self, incoming: list[dict]) -> list[dict]:
+        """Add new events to the stored history."""
+        known = {event.get("id") for event in self._events}
+        merged = list(self._events)
+        for event in incoming:
+            if event.get("id") not in known:
+                merged.append(event)
+                known.add(event.get("id"))
+        merged.sort(key=lambda event: event.get("at") or "", reverse=True)
+        return merged[:MAX_EVENTS]

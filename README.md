@@ -9,6 +9,9 @@ Sensors:
 - `sensor.xteink_order_tracking_number`
 - `sensor.xteink_order_estimated_delivery` (timestamp)
 - `sensor.xteink_order_last_event`
+- `sensor.xteink_order_last_event_time` (timestamp)
+- `sensor.xteink_order_tracking_events` (count, with every recorded event)
+- `sensor.xteink_order_delivery_countdown` (hours)
 
 A **Refresh** button (`button.xteink_order_refresh`) polls immediately.
 
@@ -62,6 +65,12 @@ automation:
 ```
 
 The event carries `order`, `changes`, `current`, and `previous`.
+
+## History and time zones
+
+XTEINK returns times in UTC. The timestamp sensors show them in the Home Assistant time zone. Event attributes carry both values: `at` (UTC) and `at_local`.
+
+The integration keeps every tracking event it sees, across restarts, in `/config/.storage/xteink_tracker.<order>`. The store keeps up to 500 events. `sensor.xteink_order_tracking_events` exposes the full list as an attribute.
 
 ## Behavior
 

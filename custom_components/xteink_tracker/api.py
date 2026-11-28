@@ -34,7 +34,7 @@ ORDER_QUERY = """query TrackerOrder($orderId: ID!) {
           estimatedDeliveryAt
           trackingInformation { company number url }
           deliveryEstimate { estimatedAfter estimatedBefore onTime }
-          events(first: 20) { edges { node { status happenedAt } } }
+          events(first: 50) { edges { node { id status message happenedAt city country } } }
         }
       }
     }
@@ -154,6 +154,7 @@ class OrderSnapshot:
     last_event: str | None
     last_event_at: str | None
     shipped_at: str | None
+    events: list[dict[str, Any]]
 
     def as_dict(self) -> dict[str, Any]:
         """Return a plain dict for events and diagnostics."""
@@ -167,6 +168,7 @@ class OrderSnapshot:
             "last_event": self.last_event,
             "last_event_at": self.last_event_at,
             "shipped_at": self.shipped_at,
+            "event_count": len(self.events),
         }
 
 
@@ -217,12 +219,11 @@ def _summarize(order: dict[str, Any]) -> OrderSnapshot:
     ]
     tracking = [item for node in nodes for item in node.get("trackingInformation") or []]
     events = [
-        event
+        event["node"]
         for node in nodes
         for event in (node.get("events") or {}).get("edges", [])
-        if event.get("node")
+        if event.get("node") and event["node"].get("happenedAt")
     ]
-    events = [event["node"] for event in events if event["node"].get("happenedAt")]
     events.sort(key=lambda event: event["happenedAt"], reverse=True)
 
     prediction = order.get("deliveryPrediction") or {}
@@ -247,6 +248,17 @@ def _summarize(order: dict[str, Any]) -> OrderSnapshot:
         last_event=status_label(last.get("status")) if last else None,
         last_event_at=last.get("happenedAt"),
         shipped_at=order.get("processedAt"),
+        events=[
+            {
+                "id": str(event.get("id") or f"{event.get('status')}@{event.get('happenedAt')}"),
+                "status": status_label(event.get("status")),
+                "message": event.get("message"),
+                "at": event.get("happenedAt"),
+                "city": event.get("city"),
+                "country": event.get("country"),
+            }
+            for event in events
+        ],
     )
 
 

@@ -16,6 +16,7 @@ type XteinkConfigEntry = ConfigEntry[XteinkCoordinator]
 async def async_setup_entry(hass: HomeAssistant, entry: XteinkConfigEntry) -> bool:
     """Set up XTEINK Order Tracker from a config entry."""
     coordinator = XteinkCoordinator(hass, entry)
+    await coordinator.async_load_history()
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
     entry.async_on_unload(entry.add_update_listener(_async_reload_entry))

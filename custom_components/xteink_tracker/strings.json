@@ -47,6 +47,15 @@
       },
       "last_event": {
         "name": "Last event"
+      },
+      "last_event_time": {
+        "name": "Last event time"
+      },
+      "event_count": {
+        "name": "Tracking events"
+      },
+      "delivery_countdown": {
+        "name": "Delivery countdown"
       }
     },
     "button": {
