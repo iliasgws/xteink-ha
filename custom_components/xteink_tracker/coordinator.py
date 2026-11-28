@@ -40,13 +40,13 @@ class XteinkCoordinator(DataUpdateCoordinator[OrderSnapshot]):
             update_interval=SCAN_INTERVAL,
         )
         self.entry = entry
-        self.order_hash: str = entry.data["order"]
+        self.order_id: str = entry.data["order"]
 
     async def _async_update_data(self) -> OrderSnapshot:
         session = async_get_clientsession(self.hass)
         try:
             snapshot, jar = await fetch_order(
-                session, dict(self.entry.data[CONF_COOKIE]), self.order_hash
+                session, dict(self.entry.data[CONF_COOKIE]), self.order_id
             )
         except XteinkAuthError as error:
             raise ConfigEntryAuthFailed(str(error)) from error

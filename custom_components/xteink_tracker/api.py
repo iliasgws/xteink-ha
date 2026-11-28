@@ -80,13 +80,13 @@ def status_label(value: str | None) -> str:
     return STATUS_LABELS.get(value, value.replace("_", " ").capitalize())
 
 
-def parse_order_hash(value: str) -> str:
-    """Extract the order token from a link or a bare token."""
+def parse_order_id(value: str) -> str:
+    """Extract the order ID from a link or a bare ID."""
     text = (value or "").strip()
     if not text:
         raise XteinkOrderError("Paste the order link from account.xteink.com.")
     if "://" not in text:
-        if text.isalnum() and len(text) >= 16:
+        if text.isalnum() and len(text) >= 6:
             return text
         raise XteinkOrderError("This is not an account.xteink.com order link.")
     parsed = urlparse(text)
@@ -180,10 +180,10 @@ def _merge_cookies(jar: dict[str, str], response: aiohttp.ClientResponse) -> dic
 
 
 async def mint_token(
-    session: aiohttp.ClientSession, jar: dict[str, str], order_hash: str
+    session: aiohttp.ClientSession, jar: dict[str, str]
 ) -> tuple[str, dict[str, str]]:
     """Exchange the shop session cookies for a short-lived access token."""
-    url = f"{ACCOUNT_ORIGIN}/oauth/token?resource_id={order_hash}"
+    url = f"{ACCOUNT_ORIGIN}/oauth/token"
     try:
         async with session.get(
             url,
@@ -251,14 +251,14 @@ def _summarize(order: dict[str, Any]) -> OrderSnapshot:
 
 
 async def fetch_order(
-    session: aiohttp.ClientSession, jar: dict[str, str], order_hash: str
+    session: aiohttp.ClientSession, jar: dict[str, str], order_id: str
 ) -> tuple[OrderSnapshot, dict[str, str]]:
     """Fetch one order and return the snapshot and the rotated cookies."""
-    token, jar = await mint_token(session, jar, order_hash)
+    token, jar = await mint_token(session, jar)
     url = f"{ACCOUNT_ORIGIN}{GRAPHQL_PATH}?operation=TrackerOrder"
     body = {
         "query": ORDER_QUERY,
-        "variables": {"orderId": f"gid://shopify/Order/{order_hash}"},
+        "variables": {"orderId": f"gid://shopify/Order/{order_id}"},
         "operationName": "TrackerOrder",
     }
     try:
@@ -270,7 +270,6 @@ async def fetch_order(
                 "content-type": "application/json",
                 "user-agent": USER_AGENT,
                 "authorization": token,
-                "x-shopify-resource-context": order_hash,
                 "cookie": cookie_header(jar),
             },
             json=body,

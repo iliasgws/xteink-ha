@@ -20,7 +20,7 @@ from .api import (
     XteinkOrderError,
     fetch_order,
     parse_cookie_input,
-    parse_order_hash,
+    parse_order_id,
 )
 from .const import CONF_COOKIE, CONF_ORDER, DOMAIN
 
@@ -41,12 +41,12 @@ class XteinkConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             try:
-                order_hash = parse_order_hash(user_input[CONF_ORDER])
+                order_id = parse_order_id(user_input[CONF_ORDER])
                 jar = parse_cookie_input(user_input[CONF_COOKIE])
                 if "_shopify_essential" not in jar:
                     raise XteinkAuthError("The cookie is missing the shop session.")
                 session = async_get_clientsession(self.hass)
-                snapshot, jar = await fetch_order(session, jar, order_hash)
+                snapshot, jar = await fetch_order(session, jar, order_id)
             except XteinkOrderError:
                 errors["base"] = "invalid_order"
             except XteinkAuthError:
@@ -54,11 +54,11 @@ class XteinkConfigFlow(ConfigFlow, domain=DOMAIN):
             except XteinkError:
                 errors["base"] = "cannot_connect"
             else:
-                await self.async_set_unique_id(order_hash)
+                await self.async_set_unique_id(order_id)
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
                     title=snapshot.name,
-                    data={CONF_ORDER: order_hash, CONF_COOKIE: jar},
+                    data={CONF_ORDER: order_id, CONF_COOKIE: jar},
                 )
 
         return self.async_show_form(

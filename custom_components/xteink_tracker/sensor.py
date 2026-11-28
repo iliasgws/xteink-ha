@@ -93,9 +93,9 @@ class XteinkSensor(CoordinatorEntity[XteinkCoordinator], SensorEntity):
     ) -> None:
         super().__init__(coordinator)
         self.entity_description = description
-        self._attr_unique_id = f"{coordinator.order_hash}_{description.key}"
+        self._attr_unique_id = f"{coordinator.order_id}_{description.key}"
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, coordinator.order_hash)},
+            identifiers={(DOMAIN, coordinator.order_id)},
             manufacturer=MANUFACTURER,
             name=coordinator.data.name if coordinator.data else "XTEINK order",
             model="Order",

@@ -5,11 +5,11 @@
         "title": "Connect XTEINK account",
         "description": "Paste the order link and the request headers from the signed-in account page.",
         "data": {
-          "order": "Order link",
+          "order": "Order link or order ID",
           "cookie": "Cookie header"
         },
         "data_description": {
-          "order": "For example https://account.xteink.com/orders/d725...",
+          "order": "For example https://account.xteink.com/orders/19564548423921",
           "cookie": "Right-click the account.xteink.com request, choose Copy, then Copy Request Headers, and paste the whole block. The integration reads the cookie line."
         }
       },
