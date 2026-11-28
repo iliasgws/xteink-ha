@@ -1,0 +1,43 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect XTEINK account",
+        "description": "Paste the order link and the Cookie header from a signed-in account.xteink.com request.",
+        "data": {
+          "order": "Order link",
+          "cookie": "Cookie header"
+        },
+        "data_description": {
+          "order": "For example https://account.xteink.com/orders/d725...",
+          "cookie": "Open account.xteink.com, press F12, open Network, reload, select the first account.xteink.com request, then copy the Cookie request header."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect XTEINK",
+        "description": "The saved session expired. Paste a fresh Cookie header.",
+        "data": {
+          "cookie": "Cookie header"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot reach account.xteink.com.",
+      "invalid_auth": "The cookie is not valid. Sign in again and copy a fresh Cookie header.",
+      "invalid_order": "This is not an account.xteink.com order link."
+    },
+    "abort": {
+      "already_configured": "This order is already configured.",
+      "reauth_successful": "Reauthentication succeeded."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": { "name": "Status" },
+      "carrier": { "name": "Carrier" },
+      "tracking_number": { "name": "Tracking number" },
+      "estimated_delivery": { "name": "Estimated delivery" },
+      "last_event": { "name": "Last event" }
+    }
+  }
+}

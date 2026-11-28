@@ -1,0 +1,12 @@
+{
+  "domain": "xteink_tracker",
+  "name": "XTEINK Order Tracker",
+  "codeowners": ["@iliasgws"],
+  "config_flow": true,
+  "documentation": "https://github.com/iliasgws/xteink-ha",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/iliasgws/xteink-ha/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

@@ -1,0 +1,71 @@
+# XTEINK Order Tracker for Home Assistant
+
+A custom integration that checks one XTEINK order every 30 minutes.
+
+Sensors:
+
+- `sensor.xteink_order_status`
+- `sensor.xteink_order_carrier`
+- `sensor.xteink_order_tracking_number`
+- `sensor.xteink_order_estimated_delivery` (timestamp)
+- `sensor.xteink_order_last_event`
+
+The integration fires `xteink_tracker_order_changed` after a real change.
+
+## Install
+
+### HACS
+
+1. Open HACS → **Integrations** → three-dot menu → **Custom repositories**.
+2. Add `https://github.com/iliasgws/xteink-ha` with category **Integration**.
+3. Install **XTEINK Order Tracker**.
+4. Restart Home Assistant.
+5. Go to **Settings → Devices & services → Add integration → XTEINK Order Tracker**.
+
+### Manual
+
+Copy `custom_components/xteink_tracker` to `/config/custom_components/` on the Home Assistant host, then restart.
+
+## Connect the account
+
+1. Sign in at `https://account.xteink.com` in a desktop browser.
+2. Open the order page.
+3. Press `F12`, open **Network**, reload the page.
+4. Select the first `account.xteink.com` request.
+5. Copy the value of the **Cookie** request header.
+6. Paste it into the integration with the order link.
+
+The integration exchanges the cookie for a short access token on each poll. It does not store the token.
+
+## Automation
+
+```yaml
+automation:
+  - alias: XTEINK order changed
+    trigger:
+      - platform: event
+        event_type: xteink_tracker_order_changed
+    action:
+      - service: notify.mobile_app_phone
+        data:
+          title: "XTEINK {{ trigger.event.data.order }}"
+          message: >-
+            {{ trigger.event.data.current.status }}
+            {% if trigger.event.data.current.tracking_number %}
+            · {{ trigger.event.data.current.carrier or '' }}
+            {{ trigger.event.data.current.tracking_number }}
+            {% endif %}
+```
+
+The event carries `order`, `changes`, `current`, and `previous`.
+
+## Behavior
+
+- Poll interval: 30 minutes.
+- Only order status fields are stored: name, status, carrier, tracking number, tracking URL, estimate, last event.
+- The session cookie lives in the Home Assistant config entry. Home Assistant stores config entries in `/config/.storage/core.config_entries` without encryption. Restrict access to that directory.
+- If XTEINK signs the account out, the integration starts a reauthentication flow and asks for a fresh cookie.
+
+## Requirements
+
+Home Assistant 2024.6 or later.
